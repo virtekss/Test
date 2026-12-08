@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Онлайн-запись — Барбершоп</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          screens: {
+            desk: '860px',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#03050a',
+            bgDeep: '#05070d',
+            navyCard: '#081126',
+            navyPanel: '#0b1834',
+            navyElevated: '#0f2147',
+            navyBorder: '#173063',
+            navyGlow: '#1e3f7a',
+            inkMain: '#eef4ff',
+            inkMuted: '#8ea2c6',
+            btnStart: '#0f275c',
+            btnEnd: '#16377d',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #03050a;
+      color: #eef4ff;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #05070d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #173063;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #1e3f7a;
+    }
+
+    .tab-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    .tab-panel.active {
+      display: block;
+      animation: tabFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes tabFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: translateY(14px) scale(0.98);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .pb-safe {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-bgBase text-inkMain font-sans antialiased selection:bg-navyGlow/50 selection:text-inkMain min-h-screen relative">
+  <div aria-hidden="true" class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full bg-[#0f2147]/35 blur-[120px]"></div>
+    <div class="absolute bottom-0 right-0 w-[460px] h-[360px] rounded-full bg-[#0b1834]/30 blur-[110px]"></div>
+  </div>
+
+  <div class="min-h-screen flex flex-col desk:flex-row">
+    <aside class="hidden desk:flex desk:flex-col desk:w-72 desk:shrink-0 desk:fixed desk:inset-y-0 desk:left-0 bg-bgDeep/95 backdrop-blur-md border-r border-navyBorder/70 p-6 justify-between z-30">
+      <div class="space-y-7">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-navyElevated to-navyCard border border-navyGlow/70 flex items-center justify-center shadow-[0_0_20px_rgba(23,48,99,0.4)] shrink-0">
+            <svg class="w-5 h-5 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="6" cy="18" r="3"></circle>
+              <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+              <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+              <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div data-brand-name class="text-base font-bold tracking-tight text-inkMain truncate">NOIR BARBER</div>
+            <div data-brand-city class="text-xs text-inkMuted truncate">Тюмень • UTC+5</div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-navyCard/90 border border-navyBorder/80 p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span data-status-dot class="w-2 h-2 rounded-full bg-inkMuted"></span>
+              <span data-status-text class="text-xs font-semibold text-inkMain">Проверяем статус…</span>
+            </div>
+            <span data-tyumen-clock class="text-xs font-medium text-inkMuted tabular-nums">--:--</span>
+          </div>
+          <div data-schedule-short class="text-[11px] text-inkMuted">Ежедневно с 10:00 до 21:00</div>
+        </div>
+
+        <nav aria-label="Основная навигация" class="space-y-1.5" id="desktop-nav">
+          <button type="button" data-nav="home" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border border-transparent text-inkMuted hover:text-inkMain hover:bg-navyCard/80">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5 12 3l9 7.5"></path>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            </svg>
+            <span>Главная</span>
+          </button>
+
+          <button type="button" data-nav="services" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border border-transparent text-inkMuted hover:text-inkMain hover:bg-navyCard/80">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <line x1="7" y1="9" x2="17" y2="9"></line>
+              <line x1="7" y1="13" x2="14" y2="13"></line>
+              <line x1="7" y1="17" x2="11" y2="17"></line>
+            </svg>
+            <span>Услуги и цены</span>
+          </button>
+
+          <button type="button" data-nav="booking" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border border-transparent text-inkMuted hover:text-inkMain hover:bg-navyCard/80">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <path d="M9 16l2 2 4-4"></path>
+            </svg>
+            <span>Онлайн-запись</span>
+          </button>
+
+          <button type="button" data-nav="contacts" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border border-transparent text-inkMuted hover:text-inkMain hover:bg-navyCard/80">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>Контакты</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-5 border-t border-navyBorder/60 space-y-3">
+        <div id="env-badge-desk" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-navyCard border border-navyBorder/70 text-[11px] text-inkMuted">
+          <span class="w-1.5 h-1.5 rounded-full bg-navyGlow"></span>
+          <span data-env-label>Режим превью</span>
+        </div>
+        <p data-address-short class="text-xs text-inkMuted leading-relaxed">ул. Примерная, д. 10</p>
+      </div>
+    </aside>
+
+    <header class="desk:hidden sticky top-0 z-20 bg-bgDeep/90 backdrop-blur-md border-b border-navyBorder/70 px-4 py-3">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-navyElevated to-navyCard border border-navyGlow/70 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="6" cy="18" r="3"></circle>
+              <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+              <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+              <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <span data-brand-name class="text-sm font-bold tracking-tight text-inkMain truncate">NOIR BARBER</span>
+        </div>
+
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-navyCard border border-navyBorder/80 shrink-0">
+          <span data-status-dot class="w-2 h-2 rounded-full bg-inkMuted"></span>
+          <span data-status-text class="text-[11px] font-medium text-inkMain">Открыто</span>
+          <span class="text-navyBorder">•</span>
+          <span data-tyumen-clock class="text-[11px] text-inkMuted tabular-nums">--:--</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 desk:ml-72 w-full pb-28 desk:pb-12">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 desk:px-10 py-6 desk:py-10">
+
+        <section id="tab-home" class="tab-panel active space-y-6">
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navyElevated via-navyPanel to-navyCard border border-navyBorder p-6 sm:p-8 shadow-[0_12px_40px_rgba(3,5,10,0.75)]">
+            <div aria-hidden="true" class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-navyGlow/20 blur-3xl pointer-events-none"></div>
+
+            <div class="relative space-y-5">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-bgDeep/80 border border-navyBorder/90">
+                  <span data-status-dot class="w-2 h-2 rounded-full bg-inkMuted"></span>
+                  <span data-status-text class="text-xs font-semibold text-inkMain">Открыто</span>
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-bgDeep/60 border border-navyBorder/70 text-xs text-inkMuted">
+                  <svg class="w-3.5 h-3.5 text-inkMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15.5 14"></polyline>
+                  </svg>
+                  <span>Тюмень (UTC+5):</span>
+                  <strong data-tyumen-clock class="text-inkMain font-semibold tabular-nums">--:--</strong>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 max-w-xl">
+                <h1 data-brand-name class="text-2xl sm:text-4xl font-bold tracking-tight text-inkMain leading-tight">
+                  NOIR BARBER
+                </h1>
+                <p data-brand-tagline class="text-sm sm:text-base text-inkMuted leading-relaxed">
+                  Точные стрижки, аккуратная работа с бородой и спокойная атмосфера без лишней суеты.
+                </p>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                <button type="button" id="hero-book-btn" class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-btnStart to-btnEnd border border-navyGlow/80 text-sm font-semibold text-inkMain shadow-[0_6px_24px_rgba(15,39,92,0.55)] hover:shadow-[0_0_28px_rgba(30,63,122,0.65)] hover:brightness-110 active:scale-[0.99] transition-all duration-200">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span>Записаться онлайн</span>
+                </button>
+
+                <button type="button" id="hero-services-btn" class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-bgDeep/75 border border-navyBorder text-sm font-medium text-inkMain hover:bg-navyCard hover:border-navyGlow transition-all duration-200">
+                  <span>Смотреть услуги</span>
+                  <svg class="w-4 h-4 text-inkMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 sm:p-6 space-y-5">
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-inkMuted">О нас</div>
+              <h2 id="about-title" class="text-lg sm:text-xl font-semibold text-inkMain">Профессиональный подход к каждой детали</h2>
+              <p id="about-text" class="text-sm text-inkMuted leading-relaxed"></p>
+            </div>
+
+            <div id="features-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2 px-1">
+              <h2 class="text-lg font-semibold text-inkMain">Популярные услуги</h2>
+              <button type="button" id="home-all-services-link" class="text-xs font-medium text-inkMuted hover:text-inkMain transition-colors inline-flex items-center gap-1">
+                <span>Все услуги</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+
+            <div id="home-services-preview" class="grid grid-cols-1 gap-3"></div>
+          </div>
+        </section>
+
+        <section id="tab-services" class="tab-panel space-y-5">
+          <div class="space-y-1.5">
+            <h1 class="text-2xl font-bold tracking-tight text-inkMain">Услуги и цены</h1>
+            <p class="text-sm text-inkMuted">Выберите подходящую услугу — она сразу подставится в форму записи.</p>
+          </div>
+
+          <div id="services-full-list" class="grid grid-cols-1 gap-4"></div>
+        </section>
+
+        <section id="tab-booking" class="tab-panel space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div class="space-y-1">
+              <h1 class="text-2xl font-bold tracking-tight text-inkMain">Онлайн-запись</h1>
+              <p class="text-sm text-inkMuted">Выберите услугу, дату и удобный слот по тюменскому времени (UTC+5).</p>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navyCard border border-navyBorder/80 text-xs text-inkMuted">
+              <span>Сейчас в Тюмени:</span>
+              <strong data-tyumen-clock class="text-inkMain tabular-nums">--:--</strong>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 space-y-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-navyElevated border border-navyGlow/70 text-xs font-bold flex items-center justify-center text-inkMain">1</span>
+              <h2 class="text-base font-semibold text-inkMain">Выберите услугу</h2>
+            </div>
+            <div id="booking-services-list" class="grid grid-cols-1 gap-2.5"></div>
+            <p id="err-service" class="hidden text-xs text-[#fca5a5] pl-1"></p>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-navyElevated border border-navyGlow/70 text-xs font-bold flex items-center justify-center text-inkMain">2</span>
+                <h2 class="text-base font-semibold text-inkMain">Выберите дату</h2>
+              </div>
+              <span class="text-[11px] text-inkMuted">Тюмень, UTC+5</span>
+            </div>
+            <div id="booking-dates-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            <p id="err-date" class="hidden text-xs text-[#fca5a5] pl-1"></p>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-navyElevated border border-navyGlow/70 text-xs font-bold flex items-center justify-center text-inkMain">3</span>
+                <h2 class="text-base font-semibold text-inkMain">Выберите время</h2>
+              </div>
+              <span id="selected-date-caption" class="text-xs text-inkMuted">Сначала выберите дату</span>
+            </div>
+            <div id="booking-times-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+            <p id="err-time" class="hidden text-xs text-[#fca5a5] pl-1"></p>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-navyElevated border border-navyGlow/70 text-xs font-bold flex items-center justify-center text-inkMain">4</span>
+              <h2 class="text-base font-semibold text-inkMain">Ваши данные</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="input-name" class="block text-xs font-medium text-inkMuted">Имя <span class="text-inkMuted/60">(минимум 2 символа)</span></label>
+                <input
+                  id="input-name"
+                  type="text"
+                  autocomplete="given-name"
+                  maxlength="50"
+                  placeholder="Например, Алексей"
+                  class="w-full px-4 py-3 rounded-xl bg-bgDeep border border-navyBorder text-sm text-inkMain placeholder:text-inkMuted/50 focus:outline-none focus:border-navyGlow focus:ring-2 focus:ring-navyGlow/30 transition-all"
+                />
+                <p id="err-name" class="hidden text-xs text-[#fca5a5] pl-0.5"></p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="input-phone" class="block text-xs font-medium text-inkMuted">Телефон <span class="text-inkMuted/60">(РФ, мобильный)</span></label>
+                <input
+                  id="input-phone"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  maxlength="18"
+                  placeholder="+7 (999) 123-45-67"
+                  class="w-full px-4 py-3 rounded-xl bg-bgDeep border border-navyBorder text-sm text-inkMain placeholder:text-inkMuted/50 focus:outline-none focus:border-navyGlow focus:ring-2 focus:ring-navyGlow/30 transition-all tabular-nums"
+                />
+                <p id="err-phone" class="hidden text-xs text-[#fca5a5] pl-0.5"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-gradient-to-br from-navyPanel to-navyCard border border-navyGlow/70 p-5 sm:p-6 space-y-5 shadow-[0_8px_32px_rgba(3,5,10,0.65)]">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-navyBorder/70">
+              <h2 class="text-base font-semibold text-inkMain">Итого по записи</h2>
+              <span id="summary-price" class="text-base font-bold text-inkMain">—</span>
+            </div>
+
+            <dl class="space-y-2.5 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-inkMuted">Услуга</dt>
+                <dd id="summary-service" class="text-inkMain font-medium text-right">Не выбрана</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-inkMuted">Дата и время</dt>
+                <dd id="summary-datetime" class="text-inkMain font-medium text-right">Не выбраны</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-inkMuted">Имя</dt>
+                <dd id="summary-name" class="text-inkMain font-medium text-right">—</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-inkMuted">Телефон</dt>
+                <dd id="summary-phone" class="text-inkMain font-medium text-right tabular-nums">—</dd>
+              </div>
+            </dl>
+
+            <button
+              type="button"
+              id="submit-booking-btn"
+              class="w-full flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-btnStart to-btnEnd border border-navyGlow/90 text-sm sm:text-base font-semibold text-inkMain shadow-[0_6px_26px_rgba(15,39,92,0.55)] hover:shadow-[0_0_30px_rgba(30,63,122,0.7)] hover:brightness-110 active:scale-[0.99] transition-all duration-200"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Подтвердить запись</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="tab-contacts" class="tab-panel space-y-5">
+          <div class="space-y-1.5">
+            <h1 class="text-2xl font-bold tracking-tight text-inkMain">Контакты</h1>
+            <p class="text-sm text-inkMuted">Свяжитесь с нами или приезжайте — мы всегда на связи в рабочее время.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 space-y-2.5">
+              <div class="w-10 h-10 rounded-xl bg-navyElevated border border-navyGlow/60 flex items-center justify-center">
+                <svg class="w-5 h-5 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </div>
+              <div class="text-xs font-medium text-inkMuted">Адрес</div>
+              <div id="contact-address" class="text-base font-semibold text-inkMain leading-snug">ул. Примерная, д. 10</div>
+            </div>
+
+            <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="w-10 h-10 rounded-xl bg-navyElevated border border-navyGlow/60 flex items-center justify-center">
+                  <svg class="w-5 h-5 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15 14"></polyline>
+                  </svg>
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-bgDeep/80 border border-navyBorder">
+                  <span data-status-dot class="w-2 h-2 rounded-full bg-inkMuted"></span>
+                  <span data-status-text class="text-[11px] font-medium text-inkMain">Открыто</span>
+                </div>
+              </div>
+              <div class="text-xs font-medium text-inkMuted">График работы (Тюмень, UTC+5)</div>
+              <div id="contact-schedule" class="text-base font-semibold text-inkMain">Ежедневно с 10:00 до 21:00</div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navyBorder/60">
+              <div class="space-y-1">
+                <div class="text-xs font-medium text-inkMuted">Телефон для связи</div>
+                <div id="contact-phone" class="text-lg font-bold text-inkMain tabular-nums">+7 (999) 000-00-00</div>
+              </div>
+              <button
+                type="button"
+                id="copy-phone-btn"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navyPanel border border-navyBorder text-xs sm:text-sm font-medium text-inkMain hover:bg-navyElevated hover:border-navyGlow active:scale-[0.99] transition-all"
+              >
+                <svg class="w-4 h-4 text-inkMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Скопировать номер</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="text-xs font-medium text-inkMuted">Менеджер в Telegram</div>
+                <div id="contact-tg-handle" class="text-sm font-semibold text-inkMain">@barbershop_manager</div>
+              </div>
+              <button
+                type="button"
+                id="open-tg-btn"
+                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-btnStart to-btnEnd border border-navyGlow/80 text-xs sm:text-sm font-semibold text-inkMain shadow-[0_4px_18px_rgba(15,39,92,0.5)] hover:shadow-[0_0_24px_rgba(30,63,122,0.65)] hover:brightness-110 active:scale-[0.99] transition-all"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+                <span>Написать в Telegram</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-navyCard/85 border border-navyBorder/80 overflow-hidden">
+            <div class="relative h-44 bg-gradient-to-br from-bgDeep via-navyCard to-navyPanel border-b border-navyBorder/70 flex items-center justify-center overflow-hidden">
+              <svg aria-hidden="true" class="absolute inset-0 w-full h-full opacity-25" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="mapGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+                    <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#1e3f7a" stroke-width="1" />
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#mapGrid)" />
+                <path d="M 0 110 Q 180 70 360 120 T 760 80" fill="none" stroke="#1e3f7a" stroke-width="2.5" />
+                <path d="M 120 0 L 210 180" fill="none" stroke="#173063" stroke-width="2" />
+                <path d="M 460 0 L 390 180" fill="none" stroke="#173063" stroke-width="2" />
+              </svg>
+
+              <div class="relative z-10 flex flex-col items-center gap-2 text-center px-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-btnStart to-btnEnd border border-navyGlow flex items-center justify-center shadow-[0_0_28px_rgba(30,63,122,0.7)]">
+                  <svg class="w-6 h-6 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-bgDeep/90 border border-navyBorder text-xs font-medium text-inkMain">
+                  Схема проезда • Тюмень
+                </span>
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-2">
+              <h2 class="text-base font-semibold text-inkMain">Как добраться</h2>
+              <p id="contact-route" class="text-sm text-inkMuted leading-relaxed"></p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <nav aria-label="Нижняя навигация" class="desk:hidden fixed bottom-0 inset-x-0 z-30 bg-bgDeep/95 backdrop-blur-lg border-t border-navyBorder/80 px-2 pt-2 pb-safe">
+      <div class="max-w-xl mx-auto grid grid-cols-4 gap-1">
+        <button type="button" data-nav="home" class="nav-btn-mob flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-medium text-inkMuted transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+          <span>Главная</span>
+        </button>
+
+        <button type="button" data-nav="services" class="nav-btn-mob flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-medium text-inkMuted transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="7" y1="9" x2="17" y2="9"></line>
+            <line x1="7" y1="13" x2="14" y2="13"></line>
+            <line x1="7" y1="17" x2="11" y2="17"></line>
+          </svg>
+          <span>Услуги</span>
+        </button>
+
+        <button type="button" data-nav="booking" class="nav-btn-mob flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-medium text-inkMuted transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+          <span>Запись</span>
+        </button>
+
+        <button type="button" data-nav="contacts" class="nav-btn-mob flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-medium text-inkMuted transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Контакты</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="success-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="modal-backdrop fixed inset-0 z-50 bg-bgBase/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-card w-full max-w-md rounded-3xl bg-gradient-to-b from-navyPanel to-navyCard border border-navyGlow/80 p-6 space-y-5 shadow-[0_20px_60px_rgba(3,5,10,0.9)]">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-btnStart to-btnEnd border border-navyGlow flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div>
+            <h3 id="modal-title" class="text-lg font-bold text-inkMain">Заявка сформирована</h3>
+            <p id="modal-subtitle" class="text-xs text-inkMuted">Данные готовы к отправке в Telegram-бот</p>
+          </div>
+        </div>
+        <button type="button" id="close-modal-x" aria-label="Закрыть" class="p-1.5 rounded-lg text-inkMuted hover:text-inkMain hover:bg-navyElevated/60 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-booking-details" class="rounded-2xl bg-bgDeep/80 border border-navyBorder/80 p-4 space-y-2.5 text-sm"></div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button type="button" id="new-booking-btn" class="flex-1 px-5 py-3.5 rounded-xl bg-gradient-to-r from-btnStart to-btnEnd border border-navyGlow/80 text-sm font-semibold text-inkMain hover:brightness-110 transition-all">
+          Новая запись
+        </button>
+        <button type="button" id="close-modal-btn" class="px-5 py-3.5 rounded-xl bg-bgDeep border border-navyBorder text-sm font-medium text-inkMuted hover:text-inkMain hover:border-navyGlow transition-all">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 desk:bottom-8 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-navyElevated border border-navyGlow text-xs sm:text-sm font-medium text-inkMain shadow-[0_8px_30px_rgba(3,5,10,0.85)] opacity-0 pointer-events-none translate-y-3 transition-all duration-200 whitespace-nowrap">
+    Скопировано в буфер обмена
+  </div>
+
+  <script>
+    const APP_CONFIG = {
+      brandName: 'NOIR BARBER',
+      tagline: 'Точные мужские стрижки, аккуратное оформление бороды и комфортный сервис без лишней суеты.',
+      about: {
+        title: 'Стиль, точность и спокойная атмосфера',
+        description:
+          'Работаем по предварительной записи, чтобы каждый визит проходил вовремя и без ожидания. Подбираем форму с учётом структуры волос и даём понятные рекомендации по уходу.',
+      },
+      features: [
+        {
+          icon: 'clock',
+          title: 'Точно по времени',
+          text: 'Запись по фиксированным слотам без очередей и задержек.',
+        },
+        {
+          icon: 'shield',
+          title: 'Стерильный инструмент',
+          text: 'Полная дезинфекция после каждого клиента и проверенная косметика.',
+        },
+        {
+          icon: 'spark',
+          title: 'Индивидуальный подбор',
+          text: 'Учитываем рост волос, форму лица и привычный стиль укладки.',
+        },
+      ],
+      services: [
+        {
+          id: 'haircut',
+          name: 'Мужская стрижка',
+          duration: '45 мин',
+          price: 1500,
+          priceFormatted: '1 500 ₽',
+          description: 'Консультация, стрижка машинкой и ножницами, мытьё головы и лёгкая укладка.',
+          badge: 'Хит',
+        },
+        {
+          id: 'beard',
+          name: 'Оформление бороды',
+          duration: '30 мин',
+          price: 1000,
+          priceFormatted: '1 000 ₽',
+          description: 'Придание чёткой формы, коррекция контуров триммером и уход маслом для бороды.',
+          badge: '',
+        },
+        {
+          id: 'complex',
+          name: 'Комплекс (стрижка + борода)',
+          duration: '75 мин',
+          price: 2200,
+          priceFormatted: '2 200 ₽',
+          description: 'Полный уход за один визит: мужская стрижка, оформление бороды и финальная укладка с выгодой 300 ₽.',
+          badge: 'Выгодно',
+        },
+      ],
+      schedule: {
+        city: 'Тюмень',
+        timezoneLabel: 'UTC+5',
+        timezoneOffsetHours: 5,
+        openHour: 10,
+        closeHour: 21,
+        slotLeadMinutes: 15,
+        daysAhead: 8,
+        displayText: 'Ежедневно с 10:00 до 21:00',
+      },
+      contacts: {
+        address: 'г. Тюмень, ул. Примерная, д. 10',
+        howToGetThere:
+          'Вход со стороны центральной улицы, 1-й этаж, ориентир — тёмная вывеска слева от арки. Рядом есть удобная бесплатная парковка для гостей.',
+        phoneDisplay: '+7 (999) 000-00-00',
+        phoneRaw: '+79990000000',
+        telegramHandle: '@barbershop_manager',
+        telegramUrl: 'https://t.me/barbershop_manager',
+      },
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const isTelegramWebApp = Boolean(tg && typeof tg.initData === 'string' && tg.initData.length > 0);
+
+    function initTelegramSDK() {
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.setHeaderColor === 'function') {
+          tg.setHeaderColor('#05070d');
+        }
+        if (typeof tg.setBackgroundColor === 'function') {
+          tg.setBackgroundColor('#03050a');
+        }
+      } catch (err) {
+        console.warn('Telegram WebApp init warning:', err);
+      }
+    }
+
+    function triggerHaptic(type = 'selection') {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === 'selection') {
+          tg.HapticFeedback.selectionChanged();
+        } else if (type === 'success' || type === 'error' || type === 'warning') {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred('light');
+        }
+      } catch (_) {}
+    }
+
+    const WEEKDAYS_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+    const appState = {
+      activeTab: 'home',
+      selectedServiceId: APP_CONFIG.services[0] ? APP_CONFIG.services[0].id : null,
+      selectedDateIso: null,
+      selectedTime: null,
+      clientName: '',
+      clientPhone: '',
+      availableDates: [],
+    };
+
+    function getTyumenNow() {
+      const offsetMs = APP_CONFIG.schedule.timezoneOffsetHours * 3600 * 1000;
+      const tyumenMs = Date.now() + offsetMs;
+      const d = new Date(tyumenMs);
+      return {
+        year: d.getUTCFullYear(),
+        month: d.getUTCMonth(),
+        day: d.getUTCDate(),
+        weekday: d.getUTCDay(),
+        hours: d.getUTCHours(),
+        minutes: d.getUTCMinutes(),
+        seconds: d.getUTCSeconds(),
+        tyumenMs,
+      };
+    }
+
+    function pad2(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function toIsoDate(year, month, day) {
+      return `${year}-${pad2(month + 1)}-${pad2(day)}`;
+    }
+
+    function parseIsoDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return { year: y, month: m - 1, day: d };
+    }
+
+    function getAvailableSlotsForDate(isoDate) {
+      const { year, month, day } = parseIsoDate(isoDate);
+      const now = getTyumenNow();
+      const cutoffMs = now.tyumenMs + APP_CONFIG.schedule.slotLeadMinutes * 60 * 1000;
+      const slots = [];
+
+      for (let hour = APP_CONFIG.schedule.openHour; hour < APP_CONFIG.schedule.closeHour; hour++) {
+        const slotMs = Date.UTC(year, month, day, hour, 0, 0);
+        if (slotMs > cutoffMs) {
+          slots.push(`${pad2(hour)}:00`);
+        }
+      }
+      return slots;
+    }
+
+    function getAvailableDates(daysCount = APP_CONFIG.schedule.daysAhead) {
+      const now = getTyumenNow();
+      const todayMidnightMs = Date.UTC(now.year, now.month, now.day, 0, 0, 0);
+      const tomorrowMidnightMs = todayMidnightMs + 86400000;
+      const result = [];
+      let offsetDays = 0;
+
+      while (result.length < daysCount && offsetDays < 30) {
+        const candidateMs = todayMidnightMs + offsetDays * 86400000;
+        const d = new Date(candidateMs);
+        const year = d.getUTCFullYear();
+        const month = d.getUTCMonth();
+        const day = d.getUTCDate();
+        const weekday = d.getUTCDay();
+        const iso = toIsoDate(year, month, day);
+
+        const slots = getAvailableSlotsForDate(iso);
+        if (slots.length > 0) {
+          let label = WEEKDAYS_RU[weekday];
+          if (candidateMs === todayMidnightMs) label = 'Сегодня';
+          else if (candidateMs === tomorrowMidnightMs) label = 'Завтра';
+
+          result.push({
+            iso,
+            label,
+            weekdayShort: WEEKDAYS_RU[weekday],
+            shortDate: `${pad2(day)}.${pad2(month + 1)}`,
+            fullDate: `${pad2(day)}.${pad2(month + 1)}.${year}`,
+            slots,
+          });
+        }
+        offsetDays++;
+      }
+
+      return result;
+    }
+
+    function updateTyumenClockAndStatus() {
+      const now = getTyumenNow();
+      const timeStr = `${pad2(now.hours)}:${pad2(now.minutes)}`;
+      const isOpen =
+        now.hours >= APP_CONFIG.schedule.openHour &&
+        now.hours < APP_CONFIG.schedule.closeHour;
+
+      document.querySelectorAll('[data-tyumen-clock]').forEach((el) => {
+        el.textContent = timeStr;
+      });
+
+      document.querySelectorAll('[data-status-text]').forEach((el) => {
+        el.textContent = isOpen ? 'Открыто' : 'Закрыто';
+      });
+
+      document.querySelectorAll('[data-status-dot]').forEach((dot) => {
+        dot.classList.remove('bg-[#4ade80]', 'shadow-[0_0_8px_rgba(74,222,128,0.6)]', 'bg-[#64748b]', 'bg-inkMuted');
+        if (isOpen) {
+          dot.classList.add('bg-[#4ade80]', 'shadow-[0_0_8px_rgba(74,222,128,0.6)]');
+        } else {
+          dot.classList.add('bg-[#64748b]');
+        }
+      });
+    }
+
+    function formatPhoneMask(rawInput) {
+      const rawDigits = rawInput.replace(/\D/g, '');
+      if (!rawDigits) return '';
+
+      let digits = rawDigits;
+      if (digits.startsWith('8')) {
+        digits = '7' + digits.slice(1);
+      } else if (digits.startsWith('9')) {
+        digits = '7' + digits;
+      }
+
+      digits = digits.slice(0, 11);
+
+      if (!digits.startsWith('7')) {
+        return '+' + digits;
+      }
+
+      let formatted = '+7';
+      if (digits.length > 1) {
+        formatted += ' (' + digits.slice(1, 4);
+      }
+      if (digits.length >= 4) {
+        formatted += ')';
+      }
+      if (digits.length > 4) {
+        formatted += ' ' + digits.slice(4, 7);
+      }
+      if (digits.length > 7) {
+        formatted += '-' + digits.slice(7, 9);
+      }
+      if (digits.length > 9) {
+        formatted += '-' + digits.slice(9, 11);
+      }
+      return formatted;
+    }
+
+    function validateRussianPhone(rawValue) {
+      const trimmed = rawValue.trim();
+      if (!trimmed) {
+        return { valid: false, error: 'Введите российский номер телефона.' };
+      }
+
+      const digits = trimmed.replace(/\D/g, '');
+      if (digits.length !== 11) {
+        return {
+          valid: false,
+          error: 'Номер должен содержать ровно 11 цифр (формат +7 (9XX) XXX-XX-XX).',
+        };
+      }
+
+      if (digits[0] !== '7' && digits[0] !== '8') {
+        return {
+          valid: false,
+          error: 'Номер должен начинаться с +7 или 8.',
+        };
+      }
+
+      const normalized = '7' + digits.slice(1);
+      if (normalized[1] !== '9') {
+        return {
+          valid: false,
+          error: 'Укажите российский мобильный номер, начинающийся с +7 9 или 8 9.',
+        };
+      }
+
+      const tailSet = new Set(normalized.slice(2).split(''));
+      if (tailSet.size === 1) {
+        return {
+          valid: false,
+          error: 'Введите реальный номер — повторяющиеся цифры не допускаются.',
+        };
+      }
+
+      const formatted = `+7 (${normalized.slice(1, 4)}) ${normalized.slice(4, 7)}-${normalized.slice(7, 9)}-${normalized.slice(9, 11)}`;
+      return { valid: true, formatted, digits: normalized };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.focus();
+        tempInput.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        return copied;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function getFeatureIconSvg(iconName) {
+      if (iconName === 'clock') {
+        return `<svg class="w-5 h-5 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>`;
+      }
+      if (iconName === 'shield') {
+        return `<svg class="w-5 h-5 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>`;
+      }
+      return `<svg class="w-5 h-5 text-inkMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+    }
+
+    function renderStaticConfig() {
+      document.title = `${APP_CONFIG.brandName} — Онлайн-запись`;
+
+      document.querySelectorAll('[data-brand-name]').forEach((el) => {
+        el.textContent = APP_CONFIG.brandName;
+      });
+      document.querySelectorAll('[data-brand-tagline]').forEach((el) => {
+        el.textContent = APP_CONFIG.tagline;
+      });
+      document.querySelectorAll('[data-brand-city]').forEach((el) => {
+        el.textContent = `${APP_CONFIG.schedule.city} • ${APP_CONFIG.schedule.timezoneLabel}`;
+      });
+      document.querySelectorAll('[data-schedule-short]').forEach((el) => {
+        el.textContent = APP_CONFIG.schedule.displayText;
+      });
+      document.querySelectorAll('[data-address-short]').forEach((el) => {
+        el.textContent = APP_CONFIG.contacts.address;
+      });
+      document.querySelectorAll('[data-env-label]').forEach((el) => {
+        el.textContent = isTelegramWebApp ? 'Telegram Mini App' : 'Режим превью (браузер)';
+      });
+
+      document.getElementById('about-title').textContent = APP_CONFIG.about.title;
+      document.getElementById('about-text').textContent = APP_CONFIG.about.description;
+
+      const featuresGrid = document.getElementById('features-grid');
+      featuresGrid.innerHTML = APP_CONFIG.features
+        .map(
+          (item) => `
+          <div class="rounded-2xl bg-bgDeep/75 border border-navyBorder/75 p-4 space-y-2.5">
+            <div class="w-9 h-9 rounded-xl bg-navyPanel border border-navyGlow/60 flex items-center justify-center">
+              ${getFeatureIconSvg(item.icon)}
+            </div>
+            <div class="text-sm font-semibold text-inkMain">${escapeHtml(item.title)}</div>
+            <p class="text-xs text-inkMuted leading-relaxed">${escapeHtml(item.text)}</p>
+          </div>
+        `
+        )
+        .join('');
+
+      const homePreview = document.getElementById('home-services-preview');
+      homePreview.innerHTML = APP_CONFIG.services
+        .map(
+          (svc) => `
+          <div class="group rounded-2xl bg-navyCard/85 border border-navyBorder/80 hover:border-navyGlow p-4 sm:p-5 flex items-center justify-between gap-4 transition-all duration-200">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm sm:text-base font-semibold text-inkMain">${escapeHtml(svc.name)}</span>
+                ${
+                  svc.badge
+                    ? `<span class="px-2 py-0.5 rounded-md bg-navyElevated border border-navyGlow/70 text-[10px] font-semibold uppercase tracking-wide text-inkMain">${escapeHtml(svc.badge)}</span>`
+                    : ''
+                }
+              </div>
+              <div class="text-xs text-inkMuted">${escapeHtml(svc.duration)}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm sm:text-base font-bold text-inkMain whitespace-nowrap">${escapeHtml(svc.priceFormatted)}</span>
+              <button
+                type="button"
+                data-quick-book="${escapeHtml(svc.id)}"
+                class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-btnStart to-btnEnd border border-navyGlow/70 text-xs font-semibold text-inkMain hover:brightness-110 active:scale-[0.98] transition-all"
+              >
+                Выбрать
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      const fullServicesList = document.getElementById('services-full-list');
+      fullServicesList.innerHTML = APP_CONFIG.services
+        .map(
+          (svc) => `
+          <article class="rounded-3xl bg-gradient-to-br from-navyPanel/90 to-navyCard border border-navyBorder hover:border-navyGlow p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 transition-all duration-200">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-base sm:text-lg font-bold text-inkMain">${escapeHtml(svc.name)}</h2>
+                ${
+                  svc.badge
+                    ? `<span class="px-2.5 py-0.5 rounded-full bg-navyElevated border border-navyGlow/70 text-[11px] font-semibold text-inkMain">${escapeHtml(svc.badge)}</span>`
+                    : ''
+                }
+              </div>
+              <p class="text-sm text-inkMuted leading-relaxed">${escapeHtml(svc.description)}</p>
+              <div class="inline-flex items-center gap-1.5 text-xs text-inkMuted pt-0.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15 14"></polyline>
+                </svg>
+                <span>Длительность: ${escapeHtml(svc.duration)}</span>
+              </div>
+            </div>
+
+            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-navyBorder/60 shrink-0">
+              <div class="text-lg sm:text-xl font-bold text-inkMain whitespace-nowrap">${escapeHtml(svc.priceFormatted)}</div>
+              <button
+                type="button"
+                data-quick-book="${escapeHtml(svc.id)}"
+                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-btnStart to-btnEnd border border-navyGlow/80 text-xs sm:text-sm font-semibold text-inkMain shadow-[0_4px_16px_rgba(15,39,92,0.5)] hover:shadow-[0_0_24px_rgba(30,63,122,0.65)] hover:brightness-110 active:scale-[0.98] transition-all"
+              >
+                Записаться
+              </button>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+
+      document.getElementById('contact-address').textContent = APP_CONFIG.contacts.address;
+      document.getElementById('contact-schedule').textContent = APP_CONFIG.schedule.displayText;
+      document.getElementById('contact-phone').textContent = APP_CONFIG.contacts.phoneDisplay;
+      document.getElementById('contact-tg-handle').textContent = APP_CONFIG.contacts.telegramHandle;
+      document.getElementById('contact-route').textContent = APP_CONFIG.contacts.howToGetThere;
+    }
+
+    function renderBookingServices() {
+      const container = document.getElementById('booking-services-list');
+      container.innerHTML = APP_CONFIG.services
+        .map((svc) => {
+          const isSelected = appState.selectedServiceId === svc.id;
+          const activeClasses = isSelected
+            ? 'bg-gradient-to-r from-navyElevated to-navyPanel border-navyGlow shadow-[0_0_20px_rgba(30,63,122,0.35)]'
+            : 'bg-bgDeep/70 border-navyBorder/80 hover:border-navyGlow/70 hover:bg-navyPanel/60';
+
+          return `
+            <button
+              type="button"
+              data-select-service="${escapeHtml(svc.id)}"
+              class="w-full text-left rounded-2xl border p-4 flex items-center justify-between gap-3 transition-all duration-200 ${activeClasses}"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                  isSelected ? 'border-inkMain bg-btnEnd' : 'border-navyGlow/70 bg-bgDeep'
+                }">
+                  ${isSelected ? '<span class="w-2 h-2 rounded-full bg-inkMain"></span>' : ''}
+                </span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-inkMain truncate">${escapeHtml(svc.name)}</div>
+                  <div class="text-xs text-inkMuted">${escapeHtml(svc.duration)}</div>
+                </div>
+              </div>
+              <span class="text-sm font-bold text-inkMain whitespace-nowrap shrink-0">${escapeHtml(svc.priceFormatted)}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function refreshBookingDatesAndTimes() {
+      appState.availableDates = getAvailableDates(APP_CONFIG.schedule.daysAhead);
+
+      const dateStillValid = appState.availableDates.some((d) => d.iso === appState.selectedDateIso);
+      if (!dateStillValid) {
+        appState.selectedDateIso = appState.availableDates[0] ? appState.availableDates[0].iso : null;
+        appState.selectedTime = null;
+      }
+
+      const currentDateObj = appState.availableDates.find((d) => d.iso === appState.selectedDateIso);
+      if (currentDateObj && appState.selectedTime && !currentDateObj.slots.includes(appState.selectedTime)) {
+        appState.selectedTime = null;
+      }
+
+      renderBookingDates();
+      renderBookingTimes();
+      updateBookingSummary();
+    }
+
+    function renderBookingDates() {
+      const grid = document.getElementById('booking-dates-grid');
+      grid.innerHTML = appState.availableDates
+        .map((d) => {
+          const isSelected = appState.selectedDateIso === d.iso;
+          const activeClasses = isSelected
+            ? 'bg-gradient-to-br from-btnStart to-btnEnd border-navyGlow text-inkMain shadow-[0_0_18px_rgba(30,63,122,0.45)]'
+            : 'bg-bgDeep/75 border-navyBorder/80 text-inkMuted hover:text-inkMain hover:border-navyGlow/70 hover:bg-navyPanel/60';
+
+          return `
+            <button
+              type="button"
+              data-select-date="${d.iso}"
+              class="rounded-2xl border px-3 py-3 text-left transition-all duration-150 ${activeClasses}"
+            >
+              <div class="text-xs font-semibold ${isSelected ? 'text-inkMain' : 'text-inkMain/90'}">${escapeHtml(d.label)}</div>
+              <div class="text-xs mt-0.5 tabular-nums ${isSelected ? 'text-inkMain/85' : 'text-inkMuted'}">${escapeHtml(d.shortDate)} (${escapeHtml(d.weekdayShort)})</div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderBookingTimes() {
+      const grid = document.getElementById('booking-times-grid');
+      const caption = document.getElementById('selected-date-caption');
+      const currentDateObj = appState.availableDates.find((d) => d.iso === appState.selectedDateIso);
+
+      if (!currentDateObj) {
+        caption.textContent = 'Нет доступных дат';
+        grid.innerHTML = `<div class="col-span-full text-xs text-inkMuted py-2">Свободные слоты появятся позже.</div>`;
+        return;
+      }
+
+      caption.textContent = `${currentDateObj.label}, ${currentDateObj.shortDate}`;
+      grid.innerHTML = currentDateObj.slots
+        .map((slot) => {
+          const isSelected = appState.selectedTime === slot;
+          const activeClasses = isSelected
+            ? 'bg-gradient-to-r from-btnStart to-btnEnd border-navyGlow text-inkMain shadow-[0_0_16px_rgba(30,63,122,0.45)]'
+            : 'bg-bgDeep/75 border-navyBorder/80 text-inkMain/90 hover:border-navyGlow/70 hover:bg-navyPanel/60';
+
+          return `
+            <button
+              type="button"
+              data-select-time="${slot}"
+              class="rounded-xl border py-2.5 px-2 text-center text-sm font-semibold tabular-nums transition-all duration-150 ${activeClasses}"
+            >
+              ${slot}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function updateBookingSummary() {
+      const svc = APP_CONFIG.services.find((s) => s.id === appState.selectedServiceId);
+      const dateObj = appState.availableDates.find((d) => d.iso === appState.selectedDateIso);
+
+      document.getElementById('summary-service').textContent = svc ? svc.name : 'Не выбрана';
+      document.getElementById('summary-price').textContent = svc ? svc.priceFormatted : '—';
+
+      if (dateObj && appState.selectedTime) {
+        document.getElementById('summary-datetime').textContent = `${dateObj.fullDate} (${dateObj.weekdayShort}) в ${appState.selectedTime}`;
+      } else if (dateObj) {
+        document.getElementById('summary-datetime').textContent = `${dateObj.fullDate} — выберите время`;
+      } else {
+        document.getElementById('summary-datetime').textContent = 'Не выбраны';
+      }
+
+      document.getElementById('summary-name').textContent = appState.clientName.trim() || '—';
+      document.getElementById('summary-phone').textContent = appState.clientPhone.trim() || '—';
+    }
+
+    function setFieldError(errId, message) {
+      const el = document.getElementById(errId);
+      if (!el) return;
+      if (message) {
+        el.textContent = message;
+        el.classList.remove('hidden');
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      });
+
+      document.querySelectorAll('.nav-btn-desk').forEach((btn) => {
+        const active = btn.dataset.nav === tabName;
+        btn.classList.toggle('bg-gradient-to-r', active);
+        btn.classList.toggle('from-btnStart', active);
+        btn.classList.toggle('to-btnEnd', active);
+        btn.classList.toggle('border-navyGlow/80', active);
+        btn.classList.toggle('text-inkMain', active);
+        btn.classList.toggle('shadow-[0_4px_16px_rgba(15,39,92,0.45)]', active);
+
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-inkMuted', !active);
+      });
+
+      document.querySelectorAll('.nav-btn-mob').forEach((btn) => {
+        const active = btn.dataset.nav === tabName;
+        btn.classList.toggle('bg-navyElevated/90', active);
+        btn.classList.toggle('text-inkMain', active);
+        btn.classList.toggle('text-inkMuted', !active);
+      });
+
+      if (tabName === 'booking') {
+        refreshBookingDatesAndTimes();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      triggerHaptic('selection');
+    }
+
+    function openSuccessModal(bookingData, subtitleText) {
+      const modal = document.getElementById('success-modal');
+      const details = document.getElementById('modal-booking-details');
+      const subtitle = document.getElementById('modal-subtitle');
+
+      subtitle.textContent = subtitleText || 'Заявка успешно сформирована (режим браузера)';
+
+      details.innerHTML = `
+        <div class="flex justify-between gap-3">
+          <span class="text-inkMuted">Услуга</span>
+          <span class="text-inkMain font-semibold text-right">${escapeHtml(bookingData.service)}</span>
+        </div>
+        <div class="flex justify-between gap-3">
+          <span class="text-inkMuted">Стоимость</span>
+          <span class="text-inkMain font-semibold text-right">${escapeHtml(bookingData.price_formatted)}</span>
+        </div>
+        <div class="flex justify-between gap-3">
+          <span class="text-inkMuted">Дата и время</span>
+          <span class="text-inkMain font-semibold text-right">${escapeHtml(bookingData.datetime_str)}</span>
+        </div>
+        <div class="flex justify-between gap-3">
+          <span class="text-inkMuted">Имя</span>
+          <span class="text-inkMain font-semibold text-right">${escapeHtml(bookingData.client_name)}</span>
+        </div>
+        <div class="flex justify-between gap-3">
+          <span class="text-inkMuted">Телефон</span>
+          <span class="text-inkMain font-semibold text-right tabular-nums">${escapeHtml(bookingData.phone)}</span>
+        </div>
+      `;
+
+      modal.classList.add('open');
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('success-modal').classList.remove('open');
+    }
+
+    function resetBookingForm() {
+      appState.selectedTime = null;
+      appState.clientName = '';
+      appState.clientPhone = '';
+      document.getElementById('input-name').value = '';
+      document.getElementById('input-phone').value = '';
+      ['err-service', 'err-date', 'err-time', 'err-name', 'err-phone'].forEach((id) => setFieldError(id, ''));
+      refreshBookingDatesAndTimes();
+      renderBookingServices();
+      updateBookingSummary();
+    }
+
+    function handleSubmitBooking() {
+      let hasError = false;
+      let firstErrorElement = null;
+
+      const currentDates = getAvailableDates(APP_CONFIG.schedule.daysAhead);
+      const selectedDateObj = currentDates.find((d) => d.iso === appState.selectedDateIso);
+      const selectedService = APP_CONFIG.services.find((s) => s.id === appState.selectedServiceId);
+
+      if (!selectedService) {
+        setFieldError('err-service', 'Пожалуйста, выберите услугу.');
+        hasError = true;
+        firstErrorElement = firstErrorElement || document.getElementById('booking-services-list');
+      } else {
+        setFieldError('err-service', '');
+      }
+
+      if (!selectedDateObj) {
+        setFieldError('err-date', 'Выбранная дата недоступна. Выберите дату заново.');
+        hasError = true;
+        firstErrorElement = firstErrorElement || document.getElementById('booking-dates-grid');
+        refreshBookingDatesAndTimes();
+      } else {
+        setFieldError('err-date', '');
+      }
+
+      if (!appState.selectedTime || (selectedDateObj && !selectedDateObj.slots.includes(appState.selectedTime))) {
+        setFieldError('err-time', 'Выберите доступное время для записи.');
+        hasError = true;
+        firstErrorElement = firstErrorElement || document.getElementById('booking-times-grid');
+        refreshBookingDatesAndTimes();
+      } else {
+        setFieldError('err-time', '');
+      }
+
+      const trimmedName = appState.clientName.trim();
+      if (trimmedName.length < 2) {
+        setFieldError('err-name', 'Введите имя (минимум 2 символа).');
+        hasError = true;
+        firstErrorElement = firstErrorElement || document.getElementById('input-name');
+      } else {
+        setFieldError('err-name', '');
+      }
+
+      const phoneCheck = validateRussianPhone(appState.clientPhone);
+      if (!phoneCheck.valid) {
+        setFieldError('err-phone', phoneCheck.error);
+        hasError = true;
+        firstErrorElement = firstErrorElement || document.getElementById('input-phone');
+      } else {
+        setFieldError('err-phone', '');
+      }
+
+      if (hasError) {
+        triggerHaptic('error');
+        if (firstErrorElement) {
+          firstErrorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      const bookingData = {
+        service_id: selectedService.id,
+        service: `${selectedService.name} — ${selectedService.priceFormatted}`,
+        service_name: selectedService.name,
+        price: selectedService.price,
+        price_formatted: selectedService.priceFormatted,
+        duration: selectedService.duration,
+        date_iso: selectedDateObj.iso,
+        date_display: `${selectedDateObj.fullDate} (${selectedDateObj.weekdayShort})`,
+        time: appState.selectedTime,
+        datetime_str: `${selectedDateObj.fullDate} в ${appState.selectedTime} (${APP_CONFIG.schedule.city})`,
+        client_name: trimmedName,
+        phone: phoneCheck.formatted,
+        timezone: `${APP_CONFIG.schedule.city} (${APP_CONFIG.schedule.timezoneLabel})`,
+      };
+
+      if (isTelegramWebApp) {
+        triggerHaptic('success');
+        try {
+          tg.sendData(JSON.stringify(bookingData));
+        } catch (err) {
+          console.warn('tg.sendData fallback:', err);
+          openSuccessModal(bookingData, 'Заявка сформирована. Подтвердите отправку в чате с ботом.');
+        }
+      } else {
+        openSuccessModal(bookingData, 'Превью-режим: в Telegram эти данные уйдут прямо в бота');
+      }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+      });
+
+      document.getElementById('hero-book-btn').addEventListener('click', () => switchTab('booking'));
+      document.getElementById('hero-services-btn').addEventListener('click', () => switchTab('services'));
+      document.getElementById('home-all-services-link').addEventListener('click', () => switchTab('services'));
+
+      document.addEventListener('click', (e) => {
+        const quickBookBtn = e.target.closest('[data-quick-book]');
+        if (quickBookBtn) {
+          appState.selectedServiceId = quickBookBtn.dataset.quickBook;
+          renderBookingServices();
+          updateBookingSummary();
+          switchTab('booking');
+          return;
+        }
+
+        const selectServiceBtn = e.target.closest('[data-select-service]');
+        if (selectServiceBtn) {
+          appState.selectedServiceId = selectServiceBtn.dataset.selectService;
+          setFieldError('err-service', '');
+          renderBookingServices();
+          updateBookingSummary();
+          triggerHaptic('selection');
+          return;
+        }
+
+        const selectDateBtn = e.target.closest('[data-select-date]');
+        if (selectDateBtn) {
+          appState.selectedDateIso = selectDateBtn.dataset.selectDate;
+          appState.selectedTime = null;
+          setFieldError('err-date', '');
+          setFieldError('err-time', '');
+          renderBookingDates();
+          renderBookingTimes();
+          updateBookingSummary();
+          triggerHaptic('selection');
+          return;
+        }
+
+        const selectTimeBtn = e.target.closest('[data-select-time]');
+        if (selectTimeBtn) {
+          appState.selectedTime = selectTimeBtn.dataset.selectTime;
+          setFieldError('err-time', '');
+          renderBookingTimes();
+          updateBookingSummary();
+          triggerHaptic('selection');
+        }
+      });
+
+      const nameInput = document.getElementById('input-name');
+      nameInput.addEventListener('input', (e) => {
+        appState.clientName = e.target.value;
+        if (appState.clientName.trim().length >= 2) {
+          setFieldError('err-name', '');
+        }
+        updateBookingSummary();
+      });
+
+      const phoneInput = document.getElementById('input-phone');
+      phoneInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          const val = phoneInput.value;
+          const pos = phoneInput.selectionStart;
+          if (pos === val.length && /[\s\-\(\)]$/.test(val)) {
+            e.preventDefault();
+            const digits = val.replace(/\D/g, '').slice(0, -1);
+            phoneInput.value = formatPhoneMask(digits);
+            appState.clientPhone = phoneInput.value;
+            updateBookingSummary();
+          }
+        }
+      });
+
+      phoneInput.addEventListener('input', (e) => {
+        const formatted = formatPhoneMask(e.target.value);
+        e.target.value = formatted;
+        appState.clientPhone = formatted;
+        const check = validateRussianPhone(formatted);
+        if (check.valid || formatted.length === 0) {
+          setFieldError('err-phone', '');
+        }
+        updateBookingSummary();
+      });
+
+      document.getElementById('submit-booking-btn').addEventListener('click', handleSubmitBooking);
+
+      document.getElementById('copy-phone-btn').addEventListener('click', () => {
+        const copied = copyTextToClipboard(APP_CONFIG.contacts.phoneDisplay);
+        triggerHaptic('impact');
+        showToast(copied ? 'Номер телефона скопирован' : APP_CONFIG.contacts.phoneDisplay);
+      });
+
+      document.getElementById('open-tg-btn').addEventListener('click', () => {
+        triggerHaptic('impact');
+        const url = APP_CONFIG.contacts.telegramUrl;
+        if (isTelegramWebApp && typeof tg.openTelegramLink === 'function') {
+          tg.openTelegramLink(url);
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      document.getElementById('close-modal-btn').addEventListener('click', closeSuccessModal);
+      document.getElementById('close-modal-x').addEventListener('click', closeSuccessModal);
+      document.getElementById('new-booking-btn').addEventListener('click', () => {
+        closeSuccessModal();
+        resetBookingForm();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('success-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'success-modal') {
+          closeSuccessModal();
+        }
+      });
+    }
+
+    function bootstrap() {
+      initTelegramSDK();
+      renderStaticConfig();
+
+      if (isTelegramWebApp && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
+        const firstName = tg.initDataUnsafe.user.first_name;
+        appState.clientName = firstName;
+        document.getElementById('input-name').value = firstName;
+      }
+
+      renderBookingServices();
+      refreshBookingDatesAndTimes();
+      updateTyumenClockAndStatus();
+      bindEvents();
+      switchTab('home');
+
+      setInterval(() => {
+        updateTyumenClockAndStatus();
+        if (appState.activeTab === 'booking') {
+          refreshBookingDatesAndTimes();
+        }
+      }, 30000);
+    }
+
+    document.addEventListener('DOMContentLoaded', bootstrap);
+  </script>
+</body>
+</html>
